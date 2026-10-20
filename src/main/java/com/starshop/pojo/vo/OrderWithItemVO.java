@@ -17,6 +17,8 @@ public class OrderWithItemVO {
     private String totalGoodsAmount;
     private String totalAmount;
     private String freight;
+    private String couponUserId;
+    private String couponDiscountAmount;
     private String remark;
     private OrderStatusEnum status;
     private PayTypeEnum payType;

@@ -35,6 +35,11 @@ public class MessageConstant {
     public static final String COUPON_SOLD_OUT = "优惠券已被领完";
     public static final String COUPON_RECEIVE_LIMIT = "您已达到该优惠券的领取上限";
     public static final String COUPON_EXPIRED = "该优惠券已过期";
+    public static final String COUPON_NOT_OWNED = "您未拥有该优惠券";
+    public static final String COUPON_ALREADY_USED = "该优惠券已使用";
+    public static final String COUPON_NOT_YET_VALID = "该优惠券尚未生效";
+    public static final String COUPON_MIN_SPEND_NOT_MET = "未达到优惠券使用门槛";
+    public static final String COUPON_PRODUCT_NOT_MATCH = "优惠券不适用于当前商品";
 
 
 }

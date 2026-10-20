@@ -34,6 +34,8 @@ import com.starshop.pojo.vo.OrderWithTrackingVO;
 import com.starshop.properties.RedisCacheTtlProperties;
 import com.starshop.common.result.Result;
 import com.starshop.service.AddressService;
+import com.starshop.service.CouponService;
+import com.starshop.service.CouponUserService;
 import com.starshop.service.OrderItemService;
 import com.starshop.service.OrderService;
 import io.netty.util.internal.ThreadLocalRandom;
@@ -78,6 +80,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @Resource
     private AddressService addressService;
 
+    @Resource
+    private CouponService couponService;
+
+    @Resource
+    private CouponUserService couponUserService;
+
     private static final Order emptyOrder = Order.builder().id(DataConstant.ZERO_LONG).build();
     private static final String IS_SUCCESS = "isSuccess";
     private static final String TRY_NUM = "tryNum";
@@ -92,8 +100,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @Transactional(rollbackFor = Exception.class)
     @RemoveOrderSessionAnnotation
     public Result insertOrder(OrderDTO orderDTO) {
-        List<OrderItemDTO> orderItems = orderDTO.getOrderItems();
-        if (Objects.isNull(orderItems) || orderItems.isEmpty()) {
+        List<OrderItemDTO> orderItemDTOs = orderDTO.getOrderItems();
+        if (Objects.isNull(orderItemDTOs) || orderItemDTOs.isEmpty()) {
             return Result.error(MessageConstant.DATA_ERROR);
         }
         Order order = copyMapper.orderDTOToOrder(orderDTO);
@@ -101,15 +109,37 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         //雪花算法生成订单id
         String orderNo = snowflakeIdGenerator.generateOrderNo();
         order.setUserId(Long.valueOf(userId)).setOrderNo(orderNo);
-        //保存
+
+        // 先构建 OrderItem 列表（用于优惠券计算）
+        List<OrderItem> orderItemList = orderItemDTOs.stream()
+                .map(orderItemDTO -> copyMapper.orderItemDTOToOrderItem(orderItemDTO))
+                .toList();
+
+        // 优惠券处理：如果有 couponUserId，计算优惠金额
+        String couponUserIdStr = orderDTO.getCouponUserId();
+        BigDecimal couponDiscount = BigDecimal.ZERO;
+        if (StringUtils.isNotBlank(couponUserIdStr)) {
+            Long couponUserId = Long.valueOf(couponUserIdStr);
+            couponDiscount = couponService.calculateDiscount(couponUserId, orderItemList);
+            order.setCouponUserId(couponUserId);
+            order.setCouponDiscountAmount(couponDiscount);
+            // 实付金额 = 原总金额 - 优惠金额
+            BigDecimal newTotalAmount = order.getTotalAmount().subtract(couponDiscount);
+            order.setTotalAmount(newTotalAmount.max(BigDecimal.ZERO));
+        }
+
+        //保存订单
         save(order);
 
-        List<OrderItem> orderItemList = orderItems.stream()
-                .map(orderItemDTO -> copyMapper.orderItemDTOToOrderItem(orderItemDTO))
-                .peek(orderItem -> orderItem.setOrderId(order.getId())).toList();
-        //添加订单详细信息
+        // 设置订单ID并保存订单明细
+        orderItemList.forEach(orderItem -> orderItem.setOrderId(order.getId()));
         order.setOrderItems(orderItemList);
         orderItemService.saveBatch(orderItemList);
+
+        // 标记优惠券为已使用
+        if (StringUtils.isNotBlank(couponUserIdStr)) {
+            couponUserService.markCouponAsUsed(Long.valueOf(couponUserIdStr));
+        }
 
         //设置未支付订单到延迟队列中
         cancelUnpaidOrderDelayJob.setUnpaidOrderNoToDelayQueue(orderNo);

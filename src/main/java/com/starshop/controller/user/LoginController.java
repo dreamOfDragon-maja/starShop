@@ -1,13 +1,10 @@
 package com.starshop.controller.user;
 
-
-import com.starshop.common.result.UserInfo;
 import com.starshop.constant.RedisKeyConstant;
 import com.starshop.context.BaseContext;
 import com.starshop.infrastructure.redis.connect.RedisConnector;
 import com.starshop.pojo.dto.UserDTO;
 import com.starshop.pojo.dto.UserLoginDTO;
-import com.starshop.pojo.dto.UserUpdateDTO;
 import com.starshop.pojo.dto.UserWechatDTO;
 import com.starshop.common.result.Result;
 import com.starshop.service.LoginService;

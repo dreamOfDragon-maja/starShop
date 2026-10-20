@@ -115,6 +115,15 @@ public class Order implements Serializable {
     private String cancelReason;
 
     /**
+     * 使用的优惠券用户记录ID（CouponUser.id，可为空）
+     */
+    private Long couponUserId;
+    /**
+     * 优惠券优惠金额（可为空，不使用时为0）
+     */
+    private BigDecimal couponDiscountAmount = BigDecimal.ZERO;
+
+    /**
      * 订单备注（用户填写，可为空）
      */
     private String remark;
@@ -169,6 +178,6 @@ public class Order implements Serializable {
     private List<OrderTracking> orderTrackings;
 
     public BigDecimal getTotalGoodsAmount() {
-        return this.totalAmount.subtract(this.freight);
+        return this.totalAmount.add(this.couponDiscountAmount).subtract(this.freight);
     }
 }

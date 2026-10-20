@@ -10,5 +10,6 @@ public class OrderDTO {
     private String remark;
     private String freight;
     private String totalAmount;
+    private String couponUserId;
     private List<OrderItemDTO> orderItems;
 }

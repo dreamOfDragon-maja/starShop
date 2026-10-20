@@ -11,7 +11,9 @@ import com.starshop.infrastructure.redis.connect.RedisConnector;
 import com.starshop.mapper.CouponMapper;
 import com.starshop.pojo.dto.CouponCreateDTO;
 import com.starshop.pojo.entity.Coupon;
+import com.starshop.pojo.entity.CouponScopeDetail;
 import com.starshop.pojo.entity.CouponUser;
+import com.starshop.pojo.entity.OrderItem;
 import com.starshop.pojo.enums.CouponUseStatusEnum;
 import com.starshop.pojo.enums.CouponValidModeEnum;
 import com.starshop.pojo.vo.CouponVO;
@@ -25,6 +27,8 @@ import org.springframework.data.redis.core.SessionCallback;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
@@ -41,6 +45,14 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
     private final CouponMapper couponMapper;
 
     private final CouponUserService couponUserService;
+
+    /**
+     * 优惠券类型常量
+     */
+    private static final int COUPON_TYPE_FULL_REDUCTION = 1; // 满减
+    private static final int COUPON_TYPE_DISCOUNT = 2;        // 折扣
+    private static final int COUPON_TYPE_NO_THRESHOLD = 3;    // 无门槛
+    private static final int COUPON_TYPE_SINGLE_PRODUCT = 4;  // 单品券
 
     /**
      * 领券后 N 天的券没配天数时的兜底有效期
@@ -429,5 +441,123 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
      */
     public static String couponUseStatusIdSet(Long couponId, CouponUseStatusEnum couponUseStatusEnum) {
         return RedisKeyConstant.PREFIX_COUPON + couponId + ":" + RedisKeyConstant.USE_STATUS + couponUseStatusEnum.getKey() + RedisKeyConstant.ID_LIST;
+    }
+
+
+    /**
+     * 计算优惠券优惠金额
+     * @param couponUserId 用户持有的优惠券记录ID（CouponUser.id）
+     * @param orderItems 订单商品明细列表
+     * @return 优惠金额
+     */
+    @Override
+    public BigDecimal calculateDiscount(Long couponUserId, List<OrderItem> orderItems) {
+        if (Objects.isNull(couponUserId) || orderItems == null || orderItems.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+
+        // 1. 查询用户持有的优惠券记录
+        CouponUser couponUser = couponUserService.getById(couponUserId);
+        if (Objects.isNull(couponUser)) {
+            throw new IllegalArgumentException(MessageConstant.COUPON_NOT_OWNED);
+        }
+
+        // 2. 校验优惠券状态
+        Integer useStatus = couponUser.getUseStatus();
+        if (CouponUseStatusEnum.USED.getCode().equals(useStatus)) {
+            throw new IllegalArgumentException(MessageConstant.COUPON_ALREADY_USED);
+        }
+        if (CouponUseStatusEnum.EXPIRED.getCode().equals(useStatus)
+                || CouponUseStatusEnum.RETURNED.getCode().equals(useStatus)) {
+            throw new IllegalArgumentException(MessageConstant.COUPON_EXPIRED);
+        }
+
+        // 3. 校验有效期
+        LocalDateTime now = LocalDateTime.now();
+        if (now.isBefore(couponUser.getValidStart())) {
+            throw new IllegalArgumentException(MessageConstant.COUPON_NOT_YET_VALID);
+        }
+        if (now.isAfter(couponUser.getValidEnd())) {
+            throw new IllegalArgumentException(MessageConstant.COUPON_EXPIRED);
+        }
+
+        // 4. 查询优惠券模板（含适用范围明细）
+        Coupon coupon = couponMapper.selectCouponWithMutexCroupAndScopeDetail()
+                .stream()
+                .filter(c -> c.getId().equals(couponUser.getCouponId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(MessageConstant.COUPON_NOT_EXISTS));
+
+        // 5. 计算适用金额
+        BigDecimal applicableAmount = calcApplicableAmount(coupon, orderItems);
+        if (applicableAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException(MessageConstant.COUPON_PRODUCT_NOT_MATCH);
+        }
+
+        // 6. 满减/折扣券检查最低消费门槛（无门槛券和单品券不检查）
+        Integer couponType = coupon.getCouponType();
+        if ((COUPON_TYPE_FULL_REDUCTION == couponType || COUPON_TYPE_DISCOUNT == couponType)
+                && coupon.getMinSpend() != null
+                && applicableAmount.compareTo(coupon.getMinSpend()) < 0) {
+            throw new IllegalArgumentException(MessageConstant.COUPON_MIN_SPEND_NOT_MET);
+        }
+
+        // 7. 计算优惠金额
+        return calcDiscountAmount(coupon, applicableAmount);
+    }
+
+    /**
+     * 计算适用金额（根据优惠券适用范围筛选订单商品）
+     */
+    private BigDecimal calcApplicableAmount(Coupon coupon, List<OrderItem> orderItems) {
+        List<CouponScopeDetail> scopeDetails = coupon.getCouponScopeDetailList();
+        // 全场通用券，所有商品金额求和
+        if (scopeDetails == null || scopeDetails.isEmpty()) {
+            //multiply():单价 × 数量 reduce():累加求和
+            return orderItems.stream()
+                    .map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+
+        // 有范围限制的券，只计算匹配的商品
+        Set<Long> targetIdSet = scopeDetails.stream()
+                .map(CouponScopeDetail::getTargetId)
+                .collect(Collectors.toSet());
+
+        return orderItems.stream()
+                .filter(item -> targetIdSet.contains(item.getProductId()))
+                .map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /**
+     * 按优惠券类型计算优惠金额
+     */
+    private BigDecimal calcDiscountAmount(Coupon coupon, BigDecimal applicableAmount) {
+        Integer couponType = coupon.getCouponType();
+        return switch (couponType) {
+            case COUPON_TYPE_FULL_REDUCTION, COUPON_TYPE_NO_THRESHOLD, COUPON_TYPE_SINGLE_PRODUCT -> {
+                // 满减 / 无门槛 / 单品券：直接减面值
+                BigDecimal faceValue = coupon.getFaceValue();
+                yield faceValue != null ? faceValue : BigDecimal.ZERO;
+            }
+            case COUPON_TYPE_DISCOUNT -> {
+                BigDecimal discountRate = coupon.getDiscountRate();
+                if (discountRate == null || discountRate.compareTo(BigDecimal.ZERO) <= 0) {
+                    yield BigDecimal.ZERO;
+                }
+                // 折扣券：applicableAmount * (1 - discountRate/10)
+                BigDecimal discount = applicableAmount.multiply(
+                        BigDecimal.ONE.subtract(discountRate.divide(BigDecimal.TEN, 4, RoundingMode.HALF_UP)));
+                //不超过 maxDiscount
+                BigDecimal maxDiscount = coupon.getMaxDiscount();
+                if (maxDiscount != null && maxDiscount.compareTo(BigDecimal.ZERO) > 0
+                        && discount.compareTo(maxDiscount) > 0) {
+                    yield maxDiscount;
+                }
+                yield discount.setScale(2, RoundingMode.HALF_UP);
+            }
+            default -> BigDecimal.ZERO;
+        };
     }
 }

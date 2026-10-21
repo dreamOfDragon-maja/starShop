@@ -2,9 +2,11 @@ package com.starshop.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.starshop.pojo.dto.CouponCreateDTO;
+import com.starshop.pojo.dto.CouponUsableQueryDTO;
 import com.starshop.pojo.entity.Coupon;
 import com.starshop.pojo.entity.OrderItem;
 import com.starshop.pojo.vo.CouponVO;
+import com.starshop.pojo.vo.UserCouponVO;
 import com.starshop.common.result.Result;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -37,6 +39,13 @@ public interface CouponService extends IService<Coupon> {
      * @return 领取结果
      */
     Result<?> receiveCoupon(Long couponId);
+
+    /**
+     * 结算页查询当前用户持有的优惠券，并按本单商品算出每张券能不能用、能减多少
+     * @param queryDTO 本单商品明细
+     * @return 优惠券列表（可用的排前面）
+     */
+    Result<List<UserCouponVO>> getUsableCouponList(CouponUsableQueryDTO queryDTO);
 
     /**
      * 计算优惠券优惠金额

@@ -10,6 +10,8 @@ import com.starshop.context.BaseContext;
 import com.starshop.infrastructure.redis.connect.RedisConnector;
 import com.starshop.mapper.CouponMapper;
 import com.starshop.pojo.dto.CouponCreateDTO;
+import com.starshop.pojo.dto.CouponUsableQueryDTO;
+import com.starshop.pojo.dto.OrderItemDTO;
 import com.starshop.pojo.entity.Coupon;
 import com.starshop.pojo.entity.CouponScopeDetail;
 import com.starshop.pojo.entity.CouponUser;
@@ -17,6 +19,7 @@ import com.starshop.pojo.entity.OrderItem;
 import com.starshop.pojo.enums.CouponUseStatusEnum;
 import com.starshop.pojo.enums.CouponValidModeEnum;
 import com.starshop.pojo.vo.CouponVO;
+import com.starshop.pojo.vo.UserCouponVO;
 import com.starshop.common.result.Result;
 import com.starshop.service.CouponService;
 import com.starshop.service.CouponUserService;
@@ -445,6 +448,68 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
 
 
     /**
+     * 结算页查询当前用户持有的优惠券
+     * 与 calculateDiscount 用同一套校验规则，只是不可用时把原因返回给前端而不是抛异常
+     * @param queryDTO 本单商品明细
+     * @return 优惠券列表（可用的排前面，优惠金额大的更靠前）
+     */
+    @Override
+    public Result<List<UserCouponVO>> getUsableCouponList(CouponUsableQueryDTO queryDTO) {
+        List<OrderItemDTO> itemDTOs = queryDTO == null ? null : queryDTO.getItems();
+        if (itemDTOs == null || itemDTOs.isEmpty()) {
+            return Result.success(new ArrayList<>());
+        }
+
+        Long userId = Long.valueOf(BaseContext.getUserId());
+        List<OrderItem> orderItems = itemDTOs.stream()
+                .map(copyMapper::orderItemDTOToOrderItem)
+                .collect(Collectors.toList());
+
+        // 只列还没用掉、还没被退回的券；未生效/已过期的由下面的评估给出原因并置灰
+        List<CouponUser> couponUsers = couponUserService.lambdaQuery()
+                .eq(CouponUser::getUserId, userId)
+                .in(CouponUser::getUseStatus,
+                        CouponUseStatusEnum.UN_BEGIN.getCode(),
+                        CouponUseStatusEnum.UNUSED.getCode())
+                .list();
+        if (couponUsers.isEmpty()) {
+            return Result.success(new ArrayList<>());
+        }
+
+        // 一次性把券模板查出来，避免逐张查库
+        Map<Long, Coupon> couponMap = couponMapper.selectCouponWithMutexCroupAndScopeDetail()
+                .stream()
+                //冲突合并函数：当出现相同 key（相同 id）时，保留第一个 a，丢弃后面重复的 b
+                .collect(Collectors.toMap(Coupon::getId, coupon -> coupon, (a, b) -> a));
+
+        List<UserCouponVO> result = couponUsers.stream()
+                .map(couponUser -> {
+                    Coupon coupon = couponMap.get(couponUser.getCouponId());
+                    CouponEvaluation evaluation = evaluateCoupon(couponUser, coupon, orderItems);
+                    UserCouponVO vo = copyMapper.couponUserToUserCouponVO(couponUser);
+                    if (coupon != null) {
+                        copyMapper.updateUserCouponVOFromCoupon(coupon, vo);
+                    }
+                    vo.setUsable(evaluation.usable());
+                    vo.setDiscountAmount(evaluation.discountAmount());
+                    vo.setReason(evaluation.reason());
+                    return vo;
+                })
+                .sorted(Comparator
+                        // 可用的排前面
+                        .comparing(UserCouponVO::getUsable, Comparator.<Boolean>reverseOrder())
+                        // 可用的按优惠金额从大到小
+                        .thenComparing(UserCouponVO::getDiscountAmount,
+                                Comparator.nullsLast(Comparator.<BigDecimal>reverseOrder()))
+                        // 其余按到期时间从近到远
+                        .thenComparing(UserCouponVO::getValidEnd,
+                                Comparator.nullsLast(Comparator.<LocalDateTime>naturalOrder())))
+                .collect(Collectors.toList());
+
+        return Result.success(result);
+    }
+
+    /**
      * 计算优惠券优惠金额
      * @param couponUserId 用户持有的优惠券记录ID（CouponUser.id）
      * @param orderItems 订单商品明细列表
@@ -458,52 +523,84 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
 
         // 1. 查询用户持有的优惠券记录
         CouponUser couponUser = couponUserService.getById(couponUserId);
+        // 2. 查询优惠券模板（含适用范围明细）
+        Coupon coupon = Objects.isNull(couponUser) ? null : findCouponTemplate(couponUser.getCouponId());
+        CouponEvaluation evaluation = evaluateCoupon(couponUser, coupon, orderItems);
+        if (!evaluation.usable()) {
+            throw new IllegalArgumentException(evaluation.reason());
+        }
+        return evaluation.discountAmount();
+    }
+
+    /**
+     * 判断一张券在当前订单下是否可用，可用则算出优惠金额
+     * 校验顺序与原来的 calculateDiscount 保持一致
+     */
+    private CouponEvaluation evaluateCoupon(CouponUser couponUser, Coupon coupon, List<OrderItem> orderItems) {
         if (Objects.isNull(couponUser)) {
-            throw new IllegalArgumentException(MessageConstant.COUPON_NOT_OWNED);
+            return new CouponEvaluation(false, null, MessageConstant.COUPON_NOT_OWNED);
         }
 
-        // 2. 校验优惠券状态
+        // 1. 校验优惠券状态
         Integer useStatus = couponUser.getUseStatus();
         if (CouponUseStatusEnum.USED.getCode().equals(useStatus)) {
-            throw new IllegalArgumentException(MessageConstant.COUPON_ALREADY_USED);
+            return new CouponEvaluation(false, null, MessageConstant.COUPON_ALREADY_USED);
         }
         if (CouponUseStatusEnum.EXPIRED.getCode().equals(useStatus)
                 || CouponUseStatusEnum.RETURNED.getCode().equals(useStatus)) {
-            throw new IllegalArgumentException(MessageConstant.COUPON_EXPIRED);
+            return new CouponEvaluation(false, null, MessageConstant.COUPON_EXPIRED);
         }
 
-        // 3. 校验有效期
+        // 2. 校验有效期
         LocalDateTime now = LocalDateTime.now();
         if (now.isBefore(couponUser.getValidStart())) {
-            throw new IllegalArgumentException(MessageConstant.COUPON_NOT_YET_VALID);
+            return new CouponEvaluation(false, null, MessageConstant.COUPON_NOT_YET_VALID);
         }
         if (now.isAfter(couponUser.getValidEnd())) {
-            throw new IllegalArgumentException(MessageConstant.COUPON_EXPIRED);
+            return new CouponEvaluation(false, null, MessageConstant.COUPON_EXPIRED);
         }
 
-        // 4. 查询优惠券模板（含适用范围明细）
-        Coupon coupon = couponMapper.selectCouponWithMutexCroupAndScopeDetail()
-                .stream()
-                .filter(c -> c.getId().equals(couponUser.getCouponId()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(MessageConstant.COUPON_NOT_EXISTS));
+        // 3. 券模板
+        if (Objects.isNull(coupon)) {
+            return new CouponEvaluation(false, null, MessageConstant.COUPON_NOT_EXISTS);
+        }
 
-        // 5. 计算适用金额
+        // 4. 计算适用金额
         BigDecimal applicableAmount = calcApplicableAmount(coupon, orderItems);
         if (applicableAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException(MessageConstant.COUPON_PRODUCT_NOT_MATCH);
+            return new CouponEvaluation(false, null, MessageConstant.COUPON_PRODUCT_NOT_MATCH);
         }
 
-        // 6. 满减/折扣券检查最低消费门槛（无门槛券和单品券不检查）
+        // 5. 满减/折扣券检查最低消费门槛（无门槛券和单品券不检查）
         Integer couponType = coupon.getCouponType();
         if ((COUPON_TYPE_FULL_REDUCTION == couponType || COUPON_TYPE_DISCOUNT == couponType)
                 && coupon.getMinSpend() != null
                 && applicableAmount.compareTo(coupon.getMinSpend()) < 0) {
-            throw new IllegalArgumentException(MessageConstant.COUPON_MIN_SPEND_NOT_MET);
+            return new CouponEvaluation(false, null, MessageConstant.COUPON_MIN_SPEND_NOT_MET);
         }
 
-        // 7. 计算优惠金额
-        return calcDiscountAmount(coupon, applicableAmount);
+        // 6. 计算优惠金额
+        return new CouponEvaluation(true, calcDiscountAmount(coupon, applicableAmount), null);
+    }
+
+    /**
+     * 按券模板 id 查询（含互斥组、适用范围明细）
+     */
+    private Coupon findCouponTemplate(Long couponId) {
+        return couponMapper.selectCouponWithMutexCroupAndScopeDetail()
+                .stream()
+                .filter(c -> c.getId().equals(couponId))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * 单张券的评估结果
+     * @param usable 是否可用
+     * @param discountAmount 可用时的优惠金额
+     * @param reason 不可用原因
+     */
+    private record CouponEvaluation(boolean usable, BigDecimal discountAmount, String reason) {
     }
 
     /**

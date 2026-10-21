@@ -71,4 +71,10 @@ public interface CopyMapper {
     OrderWithTrackingVO orderToOrderWithTrackingVO(Order order);
 
     CouponVO couponToCouponVO(Coupon coupon);
+
+    @Mapping(source = "id", target = "couponUserId")
+    UserCouponVO couponUserToUserCouponVO(CouponUser couponUser);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    void updateUserCouponVOFromCoupon(Coupon coupon, @MappingTarget UserCouponVO vo);
 }

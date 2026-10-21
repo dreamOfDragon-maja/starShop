@@ -1,7 +1,6 @@
 package com.starshop.common.mapstruct;
 
 import com.starshop.common.result.UserInfo;
-import com.starshop.infrastructure.es.document.ProductDocument;
 import com.starshop.pojo.dto.*;
 import com.starshop.pojo.entity.*;
 import com.starshop.pojo.vo.*;

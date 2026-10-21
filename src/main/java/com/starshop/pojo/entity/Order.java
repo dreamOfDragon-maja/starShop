@@ -178,6 +178,11 @@ public class Order implements Serializable {
     private List<OrderTracking> orderTrackings;
 
     public BigDecimal getTotalGoodsAmount() {
-        return this.totalAmount.add(this.couponDiscountAmount).subtract(this.freight);
+        // @Builder 不会执行字段初始值（没有 @Builder.Default），未用券时 couponDiscountAmount 可能为 null，
+        // 而 MyBatis-Plus 拼 INSERT 时会调用本方法，故此处兜底
+        BigDecimal total = this.totalAmount == null ? BigDecimal.ZERO : this.totalAmount;
+        BigDecimal discount = this.couponDiscountAmount == null ? BigDecimal.ZERO : this.couponDiscountAmount;
+        BigDecimal freightAmount = this.freight == null ? BigDecimal.ZERO : this.freight;
+        return total.add(discount).subtract(freightAmount);
     }
 }

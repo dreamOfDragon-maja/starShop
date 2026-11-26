@@ -1,3 +1,13 @@
 # Project exclude paths
 /target/
 src/main/resources/application-dev.yml
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# OS
+.DS_Store
+Thumbs.db

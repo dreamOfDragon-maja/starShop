@@ -161,6 +161,7 @@ public class ShiroConfig {
         filterChainDefinitionMap.put("/css/**", "anon");
         filterChainDefinitionMap.put("/js/**", "anon");
         filterChainDefinitionMap.put("/images/**", "anon");
+        filterChainDefinitionMap.put("/static/**", "anon");
         // 角色校验接口（需认证+对应角色）
         //   filterChainDefinitionMap.put("/api/admin/**", "jwt,roles[admin]");
         //   filterChainDefinitionMap.put("/api/user/**", "jwt,roles[user]");

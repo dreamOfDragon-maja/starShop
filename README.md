@@ -1,6 +1,6 @@
 # Star Shop 商城系统
 
-一个前后端分离的 B2C 商城项目。后端基于 **Spring Boot 3**，覆盖商品、购物车、订单、优惠券、评价、客服聊天等完整电商链路，并综合实践了 Redis 缓存、RocketMQ 消息队列、Elasticsearch 搜索、Netty 实时通信、Redisson 延迟队列等中间件技术；前端基于 **Vue 3 + Vite + TypeScript**，采用极简编辑风设计，完成用户端商城的完整购物闭环。
+一个基于 **Spring Boot 3** 的 B2C 商城后端项目，涵盖商品、购物车、订单、优惠券、评价、客服聊天等完整电商链路，并综合实践了 Redis 缓存、RocketMQ 消息队列、Elasticsearch 搜索、Netty 实时通信、Redisson 延迟队列等中间件技术。
 
 > 说明：支付模块目前为**模拟支付**（`/api/pay/**`），用于前后端联调，尚未接入真实微信支付。
 
@@ -27,18 +27,6 @@
 - 商品搜索关键词管理
 - 订单相关管理接口
 
-### 前端（用户端商城）
-
-- **首页**：Banner 轮播、分类索引、热门商品、品牌故事、公告、领券入口
-- **商品浏览**：全部商品、分类筛选、关键词搜索、排序、游标加载更多
-- **商品详情**：图集、规格与库存、收藏、评价列表与点赞、相关推荐
-- **购物链路**：购物袋、结算（收货地址、优惠券、运费、备注）、模拟支付
-- **订单中心**：订单列表与状态分页、搜索、详情、物流、取消/确认收货/删除
-- **会员中心**：个人资料、收货地址、收藏、修改密码、登录注册与找回密码
-- **领券中心**：优惠券列表、领取、领取状态与有效期展示
-
-前端完整说明见 [`frontend/README.md`](frontend/README.md)。
-
 ## 技术栈
 
 | 分类 | 技术 | 版本 |
@@ -56,17 +44,12 @@
 | 对象存储 | 阿里云 OSS | 3.17.4 |
 | 工具库 | Lombok / MapStruct / Hutool / BCrypt | - |
 | 构建工具 | Maven | 3.6+ |
-| 前端框架 | Vue 3 + TypeScript | Vue 3.5 / TS 5.7 |
-| 前端构建 | Vite | 6.x |
-| 前端状态/路由 | Pinia / Vue Router | Pinia 2 / Router 4 |
-| 前端请求 | Axios | 1.x |
 
 ## 系统架构
 
 ```mermaid
 flowchart LR
-    Web[Vue 3 商城前端 :8081] -->|/api Vite 代理| App[Star Shop 应用 /api]
-    Client[小程序 / 其他客户端] -->|HTTP REST :8080| App
+    Client[前端 / 小程序] -->|HTTP REST :8080| App[Star Shop 应用 /api]
     Chat[聊天客户端] <-->|WebSocket :8888| Netty[Netty Server]
     Netty --> App
 
@@ -80,15 +63,6 @@ flowchart LR
 ## 项目结构
 
 ```text
-frontend/                # Vue 3 用户端商城
-├── src/api              # Axios 封装、接口与类型定义
-├── src/components       # 布局、商品、优惠券、通用组件
-├── src/stores           # 登录态、购物袋、结算、提示
-├── src/views            # 首页 / 商品 / 购物袋 / 订单 / 账户等页面
-├── src/styles           # 设计令牌与全局样式
-├── public/mock          # 演示数据与占位图
-└── vite.config.ts       # 开发端口 8081 与 /api 代理
-
 src/main/java/com/starshop
 ├── application          # 启动配置、ES 索引初始化、商品数据同步工具
 ├── common               # 统一响应 Result、全局异常、AOP 注解/切面、MapStruct、工具类
@@ -217,41 +191,6 @@ java -jar target/star-shop-1.0.0-SNAPSHOT.jar
 
 > 未启动 Elasticsearch / RocketMQ / Redis 时，相关功能不可用；基础接口需保证 MySQL 与 Redis 正常。
 
-### 5. 启动前端
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-打开 `http://localhost:8081`。Vite 已将 `/api`、`/images` 代理到 `http://localhost:8080`；`/static` 下的本地占位素材由前端直接提供。后端先启动即可联调。
-
-生产构建：
-
-```bash
-cd frontend
-npm run build
-```
-
-构建产物位于 `frontend/dist`。如前后端分开部署，可复制 `frontend/.env.example` 为 `.env.production`，按需配置：
-
-```bash
-VITE_API_BASE=/api
-VITE_ASSET_BASE=
-```
-
-> 后端未启动时，首页、商品列表、商品详情、关于页会自动使用内置演示数据，并在页面上标注「演示数据」；登录、购物袋、订单等依赖账号的页面仍需真实后端。
-
-## 前端设计说明
-
-- **视觉语言**：奶油纸感底色、近黑文字、衬线大标题、细线分隔与大量留白，强调安静、克制的生活感。
-- **设计系统**：颜色、字体、间距、按钮、表单、栅格均通过 CSS 变量与全局类统一管理（`frontend/src/styles/base.css`），组件内使用 scoped CSS 扩展。
-- **响应式**：桌面、平板与移动端三档布局；移动端使用双列商品网格与商品详情底部购买栏。
-- **动效**：路由过渡、滚动显现、图片缓慢缩放；遵循 `prefers-reduced-motion`。
-- **接口层**：Axios 统一处理 `Result` 解包、JWT 携带、401 静默刷新 Token、业务错误提示与友好文案。
-- **演示兜底**：公共页面在接口不可用时自动使用本地 mock 数据，方便单独预览 UI。
-
 ## 接口约定
 
 - 统一前缀：`/api`
@@ -268,7 +207,7 @@ VITE_ASSET_BASE=
 
 `success` 为 `true` / `code = 1` 表示成功，`false` / `code = 0` 表示失败。
 
-- 认证方式：用户端通过请求头 `Authorization: Bearer <JWT>` 携带 JWT，管理端通过请求头 `token` 携带 JWT。
+- 认证方式：用户端通过请求头 `Authorization` 携带 JWT，管理端通过请求头 `token` 携带 JWT。
 
 ### 模拟支付接口
 

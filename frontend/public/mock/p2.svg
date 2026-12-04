@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e0e2d7"/>
+      <stop offset="1" stop-color="#d4d8c9"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#e7a86f" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#e7a86f" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <circle cx="585" cy="280" r="215" fill="#c9cfbb" opacity="0.75"/>
+  <ellipse cx="405" cy="840" rx="205" ry="30" fill="#a9b19d" opacity="0.5"/>
+  <rect x="300" y="480" width="220" height="300" rx="16" fill="#efe7d7" stroke="#8d8b72" stroke-width="2"/>
+  <ellipse cx="410" cy="492" rx="110" ry="26" fill="#e4d3b4" stroke="#8d8b72" stroke-width="2"/>
+  <line x1="410" y1="478" x2="410" y2="446" stroke="#5f5847" stroke-width="4"/>
+  <circle cx="410" cy="424" r="44" fill="url(#glow)"/>
+  <path d="M410 396c18 22 24 38 12 52-10 12-28 8-30-8-2-14 8-28 18-44z" fill="#c97b45"/>
+  <path d="M356 620v72M464 620v72" stroke="#cfc3ad" stroke-width="2" opacity="0.6"/>
+  <text x="410" y="700" fill="#8d8b72" font-family="Georgia, serif" font-size="12" letter-spacing="4" text-anchor="middle">CEDAR · TOBACCO</text>
+  <rect width="800" height="1000" filter="url(#grain)" opacity="0.05"/>
+</svg>

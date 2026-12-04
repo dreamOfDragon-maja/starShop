@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+  <defs>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <rect width="800" height="1000" fill="#eae3d6"/>
+  <rect x="64" y="64" width="672" height="872" fill="none" stroke="#cdc2b0"/>
+  <circle cx="400" cy="440" r="146" fill="none" stroke="#b9ac97" stroke-width="1.5"/>
+  <path d="M400 404l10.5 21.5 23.5 3.5-17 16.5 4 23.5-21-11-21 11 4-23.5-17-16.5 23.5-3.5z" fill="#8f8270"/>
+  <text x="400" y="540" fill="#8f8270" font-family="Georgia, 'Songti SC', serif" font-size="24" letter-spacing="8" text-anchor="middle">STAR SHOP</text>
+  <text x="400" y="576" fill="#aca08d" font-family="Georgia, serif" font-size="10" letter-spacing="6" text-anchor="middle">CURATED OBJECTS</text>
+  <rect width="800" height="1000" filter="url(#grain)" opacity="0.05"/>
+</svg>

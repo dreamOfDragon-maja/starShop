@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ece4d6"/>
+      <stop offset="1" stop-color="#e3d8c6"/>
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <path d="M170 860V360c0-140 102-220 230-220s230 80 230 220v500z" fill="#d9cab5"/>
+  <ellipse cx="405" cy="830" rx="230" ry="34" fill="#bda98f" opacity="0.45"/>
+  <path d="M305 470c0-18 14-32 32-32h176c18 0 32 14 32 32v240c0 68-48 112-120 112s-120-44-120-112z" fill="#f6efe3" stroke="#a8967e" stroke-width="2"/>
+  <ellipse cx="425" cy="470" rx="120" ry="30" fill="#e8dcc8" stroke="#a8967e" stroke-width="2"/>
+  <ellipse cx="425" cy="474" rx="92" ry="20" fill="#6b4b36"/>
+  <path d="M545 540c58 4 58 116 0 126" fill="none" stroke="#b3a087" stroke-width="24" stroke-linecap="round"/>
+  <path d="M372 390c-22-28 22-46 0-74" fill="none" stroke="#b6a58d" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+  <path d="M425 372c-22-30 22-50 0-80" fill="none" stroke="#b6a58d" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+  <path d="M330 860h190" stroke="#b29d82" stroke-width="2" opacity="0.6"/>
+  <rect width="800" height="1000" filter="url(#grain)" opacity="0.05"/>
+</svg>

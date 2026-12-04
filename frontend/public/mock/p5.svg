@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ded9cd"/>
+      <stop offset="1" stop-color="#d4cec1"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c39b62"/>
+      <stop offset="0.5" stop-color="#a9824e"/>
+      <stop offset="1" stop-color="#8d6a3c"/>
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect x="150" y="220" width="500" height="560" fill="#c9c0b0" opacity="0.5"/>
+  <rect x="235" y="600" width="330" height="96" fill="#3f3c34"/>
+  <rect x="235" y="588" width="330" height="14" fill="#e8e0d0"/>
+  <rect x="366" y="250" width="70" height="430" rx="6" fill="url(#brass)"/>
+  <circle cx="401" cy="300" r="12" fill="#ded9cd"/>
+  <path d="M401 674v26" stroke="#7d5e35" stroke-width="2"/>
+  <path d="M401 700l-14 42M401 700l14 42M401 700v48" stroke="#8d6a3c" stroke-width="2"/>
+  <path d="M401 742l-8 22M401 742l8 22" stroke="#8d6a3c" stroke-width="2"/>
+  <rect width="800" height="1000" filter="url(#grain)" opacity="0.05"/>
+</svg>

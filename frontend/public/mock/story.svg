@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a6050"/>
+      <stop offset="1" stop-color="#474d40"/>
+    </linearGradient>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8b6a48"/>
+      <stop offset="1" stop-color="#6e5239"/>
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <rect width="1400" height="1000" fill="url(#bg)"/>
+  <circle cx="1040" cy="230" r="280" fill="#6c735f" opacity="0.5"/>
+  <rect x="0" y="690" width="1400" height="310" fill="url(#table)"/>
+  <path d="M0 690h1400" stroke="#a0805a" stroke-width="2"/>
+
+  <ellipse cx="760" cy="740" rx="300" ry="50" fill="#4a3828" opacity="0.35"/>
+
+  <path d="M600 730c-40-70-46-140-28-200 16-52 14-100-14-142h186c-28 42-30 90-14 142 18 60 12 130-28 200z" fill="#d9cbb5" stroke="#b3a086" stroke-width="2"/>
+  <path d="M618 410c40 22 100 22 140 0" fill="none" stroke="#b3a086" stroke-width="2"/>
+
+  <rect x="880" y="500" width="180" height="220" rx="14" fill="#c9bfa9" stroke="#a89a80" stroke-width="2"/>
+  <ellipse cx="970" cy="510" rx="90" ry="22" fill="#b5a88e" stroke="#a89a80" stroke-width="2"/>
+  <g transform="rotate(-14 430 640)">
+    <rect x="330" y="600" width="210" height="42" rx="21" fill="#b08a55"/>
+    <rect x="330" y="600" width="210" height="42" rx="21" fill="none" stroke="#8f6c3d" stroke-width="2"/>
+  </g>
+  <g stroke="#c9bfa9" stroke-width="2" opacity="0.5">
+    <path d="M280 760h840"/>
+  </g>
+  <circle cx="300" cy="300" r="4" fill="#c9bfa9" opacity="0.5"/>
+  <circle cx="1240" cy="420" r="2.5" fill="#c9bfa9" opacity="0.4"/>
+  <rect width="1400" height="1000" filter="url(#grain)" opacity="0.07"/>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2ece0"/>
+      <stop offset="1" stop-color="#e9e0d1"/>
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <circle cx="555" cy="280" r="225" fill="#dfd1bb" opacity="0.8"/>
+  <path d="M120 830h560" stroke="#c2b39c" stroke-width="1.5"/>
+  <ellipse cx="405" cy="832" rx="180" ry="26" fill="#c8b9a2" opacity="0.5"/>
+  <path d="M355 840c-40-70-42-120-26-150 20-38 26-66 12-118h128c-14 52-8 80 12 118 16 30 14 80-26 150z" fill="#b8c1ae" fill-opacity="0.55" stroke="#7f8875" stroke-width="2"/>
+  <path d="M355 700c-26 4-40 26-44 52" fill="none" stroke="#7f8875" stroke-width="2"/>
+  <g stroke="#5f6b55" stroke-width="2.5" fill="none" stroke-linecap="round">
+    <path d="M410 572c6-80 22-130 52-178"/>
+    <path d="M408 620c-16-70-30-118-54-160"/>
+    <path d="M412 548c24-38 48-58 76-72"/>
+  </g>
+  <g fill="#7e8b70">
+    <ellipse cx="462" cy="404" rx="30" ry="11" transform="rotate(-38 462 404)"/>
+    <ellipse cx="372" cy="468" rx="28" ry="10" transform="rotate(34 372 468)"/>
+    <ellipse cx="486" cy="486" rx="26" ry="9" transform="rotate(-24 486 486)"/>
+  </g>
+  <rect width="800" height="1000" filter="url(#grain)" opacity="0.05"/>
+</svg>
